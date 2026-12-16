@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Layout, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useViewport } from '@/hooks/use-viewport';
 
 export type ScreenContainerProps = {
   children: ReactNode;
@@ -12,11 +13,11 @@ export type ScreenContainerProps = {
 export function ScreenContainer({ children }: ScreenContainerProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { isMobile } = useViewport();
 
   const isWeb = Platform.OS === 'web';
-  const isMobileWeb = isWeb && width < Layout.tabletBreakpoint;
-  const horizontalPadding = width >= Layout.tabletBreakpoint ? Spacing.xl : Spacing.base;
+  const isMobileWeb = isWeb && isMobile;
+  const horizontalPadding = !isMobile ? Spacing.xl : Spacing.base;
 
   const topPadding = isWeb ? Spacing.lg : insets.top + Spacing.base;
   const bottomPadding = isMobileWeb

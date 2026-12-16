@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppButton } from '@/components/ui/app-button';
 import { AppCard } from '@/components/ui/app-card';
 import { AppText } from '@/components/ui/app-text';
 import { ScreenContainer } from '@/components/ui/screen-container';
-import { Layout, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useViewport } from '@/hooks/use-viewport';
 
 export default function BerandaScreen() {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const isWide = width >= Layout.tabletBreakpoint;
+  const { isMobile } = useViewport();
+  const isWide = !isMobile;
 
   return (
     <ScreenContainer>

@@ -7,7 +7,7 @@ import {
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
 import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -19,6 +19,7 @@ import {
   type NavDestination,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useViewport } from '@/hooks/use-viewport';
 
 type NavItemButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
   Pick<ComponentProps<typeof Pressable>, 'ref'> & {
@@ -42,9 +43,8 @@ function NavItemButton({
     return (
       <Pressable
         {...pressableProps}
-        accessibilityRole="tab"
         accessibilityLabel={item.label}
-        accessibilityState={{ selected: active }}
+        aria-current={active ? 'page' : undefined}
         style={({ pressed }) => [
           styles.bottomItem,
           pressed && { backgroundColor: theme.background },
@@ -79,9 +79,8 @@ function NavItemButton({
   return (
     <Pressable
       {...pressableProps}
-      accessibilityRole="tab"
       accessibilityLabel={item.label}
-      accessibilityState={{ selected: active }}
+      aria-current={active ? 'page' : undefined}
       style={({ pressed }) => [
         styles.sidebarItem,
         compact && styles.sidebarItemCompact,
@@ -117,21 +116,19 @@ function NavItemButton({
 export default function AppTabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { isMobile, isTablet } = useViewport();
   const [tabletCollapsed, setTabletCollapsed] = useState(false);
 
-  const isMobileWeb = width < Layout.tabletBreakpoint;
-  const isTablet = width >= Layout.tabletBreakpoint && width < Layout.desktopBreakpoint;
   const isCompactRail = isTablet && tabletCollapsed;
 
-  if (isMobileWeb) {
+  if (isMobile) {
     return (
-      <Tabs style={[styles.mobileShell, { backgroundColor: theme.background }]}>
+      <Tabs style={StyleSheet.flatten([styles.mobileShell, { backgroundColor: theme.background }])}>
         <TabSlot style={styles.slot} />
         <TabList asChild>
           <View
-            accessibilityRole="tablist"
-            style={[
+            aria-label="Navigasi utama"
+            style={StyleSheet.flatten([
               styles.bottomBar,
               {
                 backgroundColor: theme.surface,
@@ -139,7 +136,7 @@ export default function AppTabs() {
                 paddingBottom: Math.max(insets.bottom, Spacing.xs),
                 minHeight: Layout.mobileTabBarHeight + insets.bottom,
               },
-            ]}>
+            ])}>
             {NavigationDestinations.map((item) => (
               <TabTrigger key={item.name} name={item.name} href={item.href} asChild>
                 <NavItemButton item={item} compact={false} variant="bottom" />
@@ -158,18 +155,18 @@ export default function AppTabs() {
       : Layout.sidebarWidth;
 
   return (
-    <Tabs style={[styles.desktopShell, { backgroundColor: theme.background }]}>
+    <Tabs style={StyleSheet.flatten([styles.desktopShell, { backgroundColor: theme.background }])}>
       <TabList asChild>
         <View
-          accessibilityRole="tablist"
-          style={[
+          aria-label="Navigasi utama"
+          style={StyleSheet.flatten([
             styles.sidebar,
             {
               width: sidebarWidth,
               backgroundColor: theme.surface,
               borderRightColor: theme.border,
             },
-          ]}>
+          ])}>
           <View style={[styles.brandRow, isCompactRail && styles.brandRowCompact]}>
             {!isCompactRail ? (
               <View style={styles.brandTextWrap}>
@@ -240,9 +237,11 @@ export default function AppTabs() {
 const styles = StyleSheet.create({
   mobileShell: {
     flex: 1,
+    height: '100%',
   },
   desktopShell: {
     flex: 1,
+    height: '100%',
     flexDirection: 'row',
   },
   slot: {
@@ -251,8 +250,11 @@ const styles = StyleSheet.create({
   contentArea: {
     flex: 1,
     minWidth: 0,
+    height: '100%',
   },
   sidebar: {
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
     borderRightWidth: 1,
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
