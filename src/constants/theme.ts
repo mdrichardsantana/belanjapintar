@@ -1,65 +1,116 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
+import type { SymbolViewProps } from 'expo-symbols';
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    primary: '#15803D',
+    primaryPressed: '#166534',
+    primarySoft: '#DCFCE7',
+    navy: '#0F172A',
+    background: '#F8FAFC',
+    surface: '#FFFFFF',
+    text: '#111827',
+    textMuted: '#64748B',
+    border: '#E2E8F0',
+    success: '#16A34A',
+    warning: '#D97706',
+    warningSoft: '#FEF3C7',
+    warningText: '#92400E',
+    danger: '#DC2626',
+    dangerSoft: '#FEE2E2',
+    dangerText: '#991B1B',
+    onPrimary: '#FFFFFF',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeTokens = typeof Colors.light;
+export type ThemeColor = keyof ThemeTokens;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
     sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
     mono: 'monospace',
   },
   web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
+    sans: 'var(--font-sans)',
     mono: 'var(--font-mono)',
   },
 });
 
 export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 24,
+  xl: 32,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = {
+  control: 12,
+  card: 16,
+  featured: 20,
+  full: 9999,
+} as const;
+
+export const Layout = {
+  maxContentWidth: 960,
+  sidebarWidth: 240,
+  railWidth: 200,
+  mobileTabBarHeight: 64,
+  minTouchTarget: 44,
+  tabletBreakpoint: 768,
+  desktopBreakpoint: 1024,
+} as const;
+
+export type TabRouteName = 'index' | 'daftar-belanja' | 'riwayat' | 'pengaturan';
+
+export type NavDestination = {
+  name: TabRouteName;
+  href: '/' | '/daftar-belanja' | '/riwayat' | '/pengaturan';
+  label: string;
+  description: string;
+  icon: SymbolViewProps['name'];
+  activeIcon: SymbolViewProps['name'];
+};
+
+export const NavigationDestinations: readonly NavDestination[] = [
+  {
+    name: 'index',
+    href: '/',
+    label: 'Beranda',
+    description: 'Ringkasan belanja dan anggaran',
+    icon: { ios: 'house', android: 'home', web: 'home' },
+    activeIcon: { ios: 'house.fill', android: 'home', web: 'home' },
+  },
+  {
+    name: 'daftar-belanja',
+    href: '/daftar-belanja',
+    label: 'Daftar Belanja',
+    description: 'Daftar aktif dan rincian barang',
+    icon: { ios: 'checklist', android: 'checklist', web: 'checklist' },
+    activeIcon: { ios: 'checklist', android: 'checklist', web: 'checklist' },
+  },
+  {
+    name: 'riwayat',
+    href: '/riwayat',
+    label: 'Riwayat',
+    description: 'Sesi belanja yang sudah selesai',
+    icon: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' },
+    activeIcon: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' },
+  },
+  {
+    name: 'pengaturan',
+    href: '/pengaturan',
+    label: 'Pengaturan',
+    description: 'Preferensi tampilan dan akun',
+    icon: { ios: 'gearshape', android: 'settings', web: 'settings' },
+    activeIcon: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
+  },
+] as const;

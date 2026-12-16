@@ -1,98 +1,103 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import Head from 'expo-router/head';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AppButton } from '@/components/ui/app-button';
+import { AppCard } from '@/components/ui/app-card';
+import { AppText } from '@/components/ui/app-text';
+import { ScreenContainer } from '@/components/ui/screen-container';
+import { Layout, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function BerandaScreen() {
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= Layout.tabletBreakpoint;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <ScreenContainer>
+      <Head>
+        <title>Beranda - BelanjaPintar</title>
+      </Head>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <View style={styles.header}>
+        <AppText variant="pageTitle" color="navy" accessibilityRole="header">
+          Beranda
+        </AppText>
+        <AppText variant="body" color="textMuted">
+          Belanja lebih cerdas. Pengeluaran lebih terkendali.
+        </AppText>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <AppCard variant="featured" style={styles.heroCard}>
+        <View style={styles.heroTextGroup}>
+          <AppText variant="sectionTitle" color="navy">
+            Belum ada daftar belanja aktif
+          </AppText>
+          <AppText variant="body" color="textMuted" style={styles.heroBody}>
+            Ringkasan anggaran, estimasi belanja, dan sisa anggaran akan muncul di sini setelah
+            Anda memiliki daftar belanja aktif.
+          </AppText>
+        </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <AppButton
+          label="Buka Daftar Belanja"
+          onPress={() => router.push('/daftar-belanja')}
+          style={styles.heroCta}
+        />
+      </AppCard>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <View style={[styles.guideRow, isWide && styles.guideRowWide]}>
+        <View style={[styles.guideColumn, { borderColor: theme.border }]}>
+          <AppText variant="cardTitle" color="navy">
+            Estimasi belanja
+          </AppText>
+          <AppText variant="body" color="textMuted">
+            Hitung perkiraan pengeluaran dari jumlah dan perkiraan harga satuan sebelum berangkat
+            belanja.
+          </AppText>
+        </View>
+
+        <View style={[styles.guideColumn, { borderColor: theme.border }]}>
+          <AppText variant="cardTitle" color="navy">
+            Catatan aktual
+          </AppText>
+          <AppText variant="body" color="textMuted">
+            Catat harga beli sebenarnya untuk barang yang sudah dibeli agar sisa anggaran tetap
+            terpantau.
+          </AppText>
+        </View>
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  header: {
+    gap: Spacing.xs,
+  },
+  heroCard: {
+    gap: Spacing.base,
+  },
+  heroTextGroup: {
+    gap: Spacing.sm,
+  },
+  heroBody: {
+    maxWidth: 560,
+  },
+  heroCta: {
+    alignSelf: 'flex-start',
+  },
+  guideRow: {
+    gap: Spacing.base,
+  },
+  guideRowWide: {
     flexDirection: 'row',
   },
-  safeArea: {
+  guideColumn: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    paddingTop: Spacing.base,
+    borderTopWidth: 1,
+    gap: Spacing.xs,
   },
 });

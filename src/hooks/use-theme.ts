@@ -1,14 +1,9 @@
+import { Colors, type ThemeTokens } from '@/constants/theme';
+
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * MVP uses a single light palette defined in design.md.
+ * Centralizing access here allows future theme expansion without changing components.
  */
-
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+export function useTheme(): ThemeTokens {
+  return Colors.light;
 }

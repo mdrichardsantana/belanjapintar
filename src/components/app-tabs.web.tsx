@@ -1,118 +1,336 @@
 import {
-  Tabs,
   TabList,
-  TabTrigger,
+  Tabs,
   TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
+  TabTrigger,
+  type TabTriggerSlotProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import type { ComponentProps } from 'react';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AppText } from '@/components/ui/app-text';
+import {
+  Layout,
+  NavigationDestinations,
+  Radius,
+  Spacing,
+  type NavDestination,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+type NavItemButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & {
+    item: NavDestination;
+    compact: boolean;
+    variant: 'sidebar' | 'bottom';
+  };
 
-export default function AppTabs() {
+function NavItemButton({
+  item,
+  compact,
+  variant,
+  isFocused,
+  ...pressableProps
+}: NavItemButtonProps) {
+  const theme = useTheme();
+  const active = Boolean(isFocused);
+  const iconColor = active ? theme.primary : theme.textMuted;
+
+  if (variant === 'bottom') {
+    return (
+      <Pressable
+        {...pressableProps}
+        accessibilityRole="tab"
+        accessibilityLabel={item.label}
+        accessibilityState={{ selected: active }}
+        style={({ pressed }) => [
+          styles.bottomItem,
+          pressed && { backgroundColor: theme.background },
+        ]}>
+        <View
+          style={[
+            styles.bottomIconPill,
+            active && { backgroundColor: theme.primarySoft },
+          ]}>
+          <SymbolView
+            name={active ? item.activeIcon : item.icon}
+            size={20}
+            tintColor={iconColor}
+          />
+        </View>
+        <AppText
+          variant="caption"
+          numberOfLines={1}
+          style={[
+            styles.bottomLabel,
+            {
+              color: active ? theme.primary : theme.textMuted,
+              fontWeight: active ? '600' : '500',
+            },
+          ]}>
+          {item.label}
+        </AppText>
+      </Pressable>
+    );
+  }
+
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
-      <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
-          </TabTrigger>
-        </CustomTabList>
-      </TabList>
-    </Tabs>
-  );
-}
-
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
-
-export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
-  return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable
+      {...pressableProps}
+      accessibilityRole="tab"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.sidebarItem,
+        compact && styles.sidebarItemCompact,
+        {
+          backgroundColor: active
+            ? theme.primarySoft
+            : pressed
+              ? theme.background
+              : 'transparent',
+          borderLeftColor: active ? theme.primary : 'transparent',
+        },
+      ]}>
+      <SymbolView
+        name={active ? item.activeIcon : item.icon}
+        size={20}
+        tintColor={iconColor}
+      />
+      {!compact ? (
+        <AppText
+          variant="label"
+          numberOfLines={1}
+          style={{
+            color: active ? theme.primaryPressed : theme.text,
+            fontWeight: active ? '600' : '500',
+          }}>
+          {item.label}
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+export default function AppTabs() {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const [tabletCollapsed, setTabletCollapsed] = useState(false);
+
+  const isMobileWeb = width < Layout.tabletBreakpoint;
+  const isTablet = width >= Layout.tabletBreakpoint && width < Layout.desktopBreakpoint;
+  const isCompactRail = isTablet && tabletCollapsed;
+
+  if (isMobileWeb) {
+    return (
+      <Tabs style={[styles.mobileShell, { backgroundColor: theme.background }]}>
+        <TabSlot style={styles.slot} />
+        <TabList asChild>
+          <View
+            accessibilityRole="tablist"
+            style={[
+              styles.bottomBar,
+              {
+                backgroundColor: theme.surface,
+                borderTopColor: theme.border,
+                paddingBottom: Math.max(insets.bottom, Spacing.xs),
+                minHeight: Layout.mobileTabBarHeight + insets.bottom,
+              },
+            ]}>
+            {NavigationDestinations.map((item) => (
+              <TabTrigger key={item.name} name={item.name} href={item.href} asChild>
+                <NavItemButton item={item} compact={false} variant="bottom" />
+              </TabTrigger>
+            ))}
+          </View>
+        </TabList>
+      </Tabs>
+    );
+  }
+
+  const sidebarWidth = isCompactRail
+    ? 72
+    : isTablet
+      ? Layout.railWidth
+      : Layout.sidebarWidth;
 
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
+    <Tabs style={[styles.desktopShell, { backgroundColor: theme.background }]}>
+      <TabList asChild>
+        <View
+          accessibilityRole="tablist"
+          style={[
+            styles.sidebar,
+            {
+              width: sidebarWidth,
+              backgroundColor: theme.surface,
+              borderRightColor: theme.border,
+            },
+          ]}>
+          <View style={[styles.brandRow, isCompactRail && styles.brandRowCompact]}>
+            {!isCompactRail ? (
+              <View style={styles.brandTextWrap}>
+                <AppText variant="cardTitle" color="navy">
+                  BelanjaPintar
+                </AppText>
+                <AppText variant="caption" color="textMuted" numberOfLines={1}>
+                  Asisten belanja cerdas
+                </AppText>
+              </View>
+            ) : (
+              <AppText variant="cardTitle" color="primary" accessibilityLabel="BelanjaPintar">
+                BP
+              </AppText>
+            )}
 
-        {props.children}
+            {isTablet ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isCompactRail ? 'Perluas menu navigasi' : 'Perkecil menu navigasi'
+                }
+                accessibilityState={{ expanded: !isCompactRail }}
+                onPress={() => setTabletCollapsed((prev) => !prev)}
+                style={({ pressed }) => [
+                  styles.collapseButton,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: pressed ? theme.background : theme.surface,
+                  },
+                ]}>
+                <SymbolView
+                  name={{
+                    ios: 'sidebar.left',
+                    android: 'menu',
+                    web: 'menu',
+                  }}
+                  size={18}
+                  tintColor={theme.text}
+                />
+              </Pressable>
+            ) : null}
+          </View>
 
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
-    </View>
+          {!isCompactRail ? (
+            <AppText variant="caption" color="textMuted" style={styles.navSectionLabel}>
+              Menu utama
+            </AppText>
+          ) : null}
+
+          <View style={styles.sidebarNav}>
+            {NavigationDestinations.map((item) => (
+              <TabTrigger key={item.name} name={item.name} href={item.href} asChild>
+                <NavItemButton item={item} compact={isCompactRail} variant="sidebar" />
+              </TabTrigger>
+            ))}
+          </View>
+        </View>
+      </TabList>
+
+      <View style={styles.contentArea}>
+        <TabSlot style={styles.slot} />
+      </View>
+    </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
+  mobileShell: {
+    flex: 1,
+  },
+  desktopShell: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  slot: {
+    flex: 1,
+  },
+  contentArea: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sidebar: {
+    borderRightWidth: 1,
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+    gap: Spacing.base,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  brandRowCompact: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    paddingHorizontal: 0,
+  },
+  brandTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  collapseButton: {
+    width: Layout.minTouchTarget,
+    height: Layout.minTouchTarget,
+    borderRadius: Radius.control,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navSectionLabel: {
+    paddingHorizontal: Spacing.sm,
+    fontWeight: '600',
+  },
+  sidebarNav: {
+    gap: Spacing.xs,
+  },
+  sidebarItem: {
+    minHeight: Layout.minTouchTarget,
+    borderRadius: Radius.control,
+    borderLeftWidth: 3,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  sidebarItemCompact: {
+    justifyContent: 'center',
+    paddingHorizontal: 0,
+  },
+  bottomBar: {
     position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingTop: Spacing.xs,
+    paddingHorizontal: Spacing.xs,
+  },
+  bottomItem: {
+    flex: 1,
+    minHeight: Layout.minTouchTarget,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
+    paddingVertical: Spacing.xs,
+    borderRadius: Radius.control,
+    gap: 2,
   },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
-    maxWidth: MaxContentWidth,
+  bottomIconPill: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
   },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
+  bottomLabel: {
+    fontSize: 11,
+    lineHeight: 14,
   },
 });
